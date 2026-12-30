@@ -4,6 +4,9 @@
   is needed. The resolved version is exported as UV_PYTHON for the rest of the job,
   so later steps (build, read-version) use the same interpreter.
 
+  @param cache             [Boolean] restore and save the uv cache (GitHub Actions cache). Pass
+    false in jobs that build the released artifacts: any job on the branch can save the
+    entry they would restore.
   @param python_version    [String] expr for the Python version (e.g. 3.13) OR a path to a
     version file (.python-version / .tool-versions).                   Default: ${{ inputs.python_version }}
   @param working_directory [String] expr for the package root.         Default: ${{ inputs.working_directory }}
@@ -32,5 +35,11 @@
     # Installs this Python and exports UV_PYTHON for the job, so subsequent uv
     # commands (build, read-version) use it.
     python-version: ${{ steps.py-src.outputs.spec }}
+<%- if locals.fetch(:cache) -%>
     # Don't fail the job when there's nothing to cache (jobs that install no deps).
     ignore-nothing-to-cache: "true"
+<%- else -%>
+    # This job builds the released artifacts, so no cache: any job on the branch
+    # can save the entry it would restore.
+    enable-cache: "false"
+<%- end -%>

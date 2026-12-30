@@ -109,7 +109,7 @@ runs:
         ref: ${{ inputs.sha }}
         fetch-depth: 0
 
-<%= render_step('lang/ruby/setup') %>
+<%= render_step('lang/ruby/setup', cache: false) %>
 
 <%# Single build: the pkg/*.gem produced here is the exact file we attest AND push
     (no rebuild), so the attested digest is guaranteed to be the published digest. -%>

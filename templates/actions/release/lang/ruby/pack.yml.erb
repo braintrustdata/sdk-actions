@@ -39,7 +39,7 @@ runs:
         ref: ${{ inputs.sha }}
         fetch-depth: 0
 
-<%= render_step('lang/ruby/setup') %>
+<%= render_step('lang/ruby/setup', cache: false) %>
 
 <%= render_step('lang/ruby/build') %>
 

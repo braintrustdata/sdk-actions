@@ -1,6 +1,9 @@
 <%#
   Sets up Node + pnpm and installs the dependencies (frozen).
 
+  @param cache             [Boolean] restore and save the pnpm store (setup-node's GitHub
+    Actions cache). Pass false in jobs that build the released artifacts: any job on the
+    branch can save the entry they would restore.
   @param node_version      [String] expr for a Node version (e.g. 24) OR a path to a
     version file (.tool-versions / .nvmrc / .node-version). Required.    Default: ${{ inputs.node_version }}
   @param pnpm_version      [String] expr for the pnpm version. When empty, pnpm is read
@@ -39,8 +42,14 @@
     node-version: ${{ steps.node-src.outputs.spec }}
     node-version-file: ${{ steps.node-src.outputs.file }}
     registry-url: <%= locals.fetch(:registry) { "${{ inputs.registry }}" } %>
+<%- if locals.fetch(:cache) -%>
     cache: pnpm
     cache-dependency-path: <%= locals.fetch(:working_directory) { "${{ inputs.working_directory }}" } %>/pnpm-lock.yaml
+<%- else -%>
+    # This job builds the released artifacts, so no cache: any job on the branch
+    # can save the entry it would restore.
+    package-manager-cache: "false"
+<%- end -%>
 
 - name: Install dependencies
   shell: bash

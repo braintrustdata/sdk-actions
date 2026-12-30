@@ -12,6 +12,9 @@
   with:
     node-version: <%= locals.fetch(:node_version) { "lts/*" } %>
     registry-url: <%= locals.fetch(:registry) { "${{ inputs.registry }}" } %>
+    # Publish-only: never restore an npm cache (setup-node turns one on by itself when
+    # the workspace package.json names npm as its package manager).
+    package-manager-cache: "false"
 
 - name: Install npm with OIDC trusted publishing support
   shell: bash

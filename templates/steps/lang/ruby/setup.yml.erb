@@ -1,6 +1,13 @@
 <%#
-  Installs Ruby and the bundle (with caching) for the gem.
+  Installs Ruby and the bundle for the gem. With cache: true, ruby/setup-ruby runs
+  `bundle install` and restores/saves vendor/bundle in the GitHub Actions cache
+  (bundler-cache). With cache: false, setup-ruby installs only Ruby + Bundler, and a
+  second step runs the same install with no cache (vendor/bundle; deployment mode when
+  Gemfile.lock exists).
 
+  @param cache             [Boolean] restore and save the bundle (GitHub Actions cache). Pass
+    false in jobs that build the released artifacts: any job on the branch can save the
+    entry they would restore (setup-ruby also falls back to entries with the same key prefix).
   @param ruby_version      [String] expr for the Ruby version. Also accepts a version file
     path (.tool-versions / .ruby-version) — ruby/setup-ruby reads it.   Default: ${{ inputs.ruby_version }}
   @param working_directory [String] expr for the gem root.      Default: ${{ inputs.working_directory }}
@@ -9,5 +16,21 @@
   uses: ruby/setup-ruby@afeafc3d1ab54a631816aba4c914a0081c12ff2f # v1.310.0
   with:
     ruby-version: <%= locals.fetch(:ruby_version) { "${{ inputs.ruby_version }}" } %>
+<%- if locals.fetch(:cache) -%>
     bundler-cache: true
+<%- end -%>
     working-directory: <%= locals.fetch(:working_directory) { "${{ inputs.working_directory }}" } %>
+<%- unless locals.fetch(:cache) -%>
+
+- name: Install gems
+  shell: bash
+  working-directory: <%= locals.fetch(:working_directory) { "${{ inputs.working_directory }}" } %>
+  run: |
+    # What bundler-cache: true installs, without the cache: this job builds the released
+    # gem, and any job on the branch can save the bundle it would restore.
+    bundle config set --local path "$PWD/vendor/bundle"
+    if [ -f Gemfile.lock ]; then
+      bundle config set --local deployment true
+    fi
+    bundle install
+<%- end -%>
